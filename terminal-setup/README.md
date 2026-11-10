@@ -1,0 +1,40 @@
+# terminal-setup
+
+PowerShell 7 프롬프트(oh-my-posh, Powerlevel10k 스타일)와 Claude Code 상태 표시줄을 다른 PC에 그대로 적용합니다.
+
+## 사용법
+
+1. 저장소를 받습니다. (비공개 저장소라 GitHub 로그인이 필요합니다)
+   - Git이 있으면: `git clone https://github.com/SonghaeHwang/claude.git`
+   - Git이 없으면: 브라우저에서 GitHub에 로그인 → 저장소의 **Code → Download ZIP** → 압축 풀기
+2. `claude\terminal-setup\install.cmd`를 더블클릭합니다.
+   - PowerShell 7이 없으면 먼저 설치합니다. (관리자 권한 확인 창이 뜰 수 있음)
+   - 이어서 `setup.ps1`이 나머지를 적용합니다.
+3. 끝나면 Windows Terminal, VS Code, Claude Code를 모두 다시 엽니다.
+
+PowerShell 7이 이미 있다면 `pwsh -ExecutionPolicy Bypass -File .\setup.ps1`로 바로 실행해도 됩니다.
+
+## 적용 내용
+
+| 항목 | 위치 |
+|---|---|
+| oh-my-posh + MesloLGM Nerd Font | winget / `oh-my-posh font install` |
+| 테마 `p10k.omp.json`, `rainbow.omp.json` | `~\.config\ohmyposh\` |
+| oh-my-posh init 줄 | PowerShell 7 프로필 (`Documents\PowerShell\...profile.ps1`) |
+| 터미널 폰트 | Windows Terminal의 PowerShell 7 프로필, VS Code `terminal.integrated.fontFamily` |
+| 상태 표시줄 `statusline.js` | `~\.claude\`, `~\.claude\settings.json`의 `statusLine` |
+
+- 여러 번 실행해도 안전합니다. 이미 적용된 항목은 건너뜁니다.
+- 수정하는 설정 파일은 같은 위치에 `.bak`으로 백업합니다.
+- Node.js가 없으면 상태 표시줄 실행을 위해 설치합니다.
+- Claude 설정에서는 `statusLine`만 바꿉니다. 훅(herdr 등) 같은 다른 설정은 옮기지 않습니다.
+
+## 이 PC에서 설정을 바꾼 뒤 갱신하기
+
+테마나 상태 표시줄을 수정했다면 `files\`에 다시 복사하고 GitHub에 올리세요.
+
+```powershell
+Copy-Item "$HOME\.config\ohmyposh\*.omp.json", "$HOME\.claude\statusline.js" "$HOME\hs\claude\terminal-setup\files\" -Force
+git -C "$HOME\hs\claude" commit -am "터미널 설정 갱신"
+git -C "$HOME\hs\claude" push
+```
