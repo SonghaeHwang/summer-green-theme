@@ -1,0 +1,45 @@
+{
+    "profile": {
+        "colorScheme": "Summer Green",
+        "cursorColor": "#F59E0B"
+    },
+    "scheme": {
+        "name": "Summer Green",
+        "background": "#FFFFFF",
+        "foreground": "#374151",
+        "cursorColor": "#F59E0B",
+        "selectionBackground": "#B7E4C7",
+        "black": "#1B3A2B",
+        "red": "#C62828",
+        "green": "#1E8E4E",
+        "yellow": "#B7791F",
+        "blue": "#1F6FA8",
+        "purple": "#7E3FB2",
+        "cyan": "#0E8A80",
+        "white": "#4F6B5C",
+        "brightBlack": "#6B8F7B",
+        "brightRed": "#E53935",
+        "brightGreen": "#2BA85F",
+        "brightYellow": "#A66F00",
+        "brightBlue": "#2F8FD0",
+        "brightPurple": "#9B5DE5",
+        "brightCyan": "#14A89C",
+        "brightWhite": "#3A5245"
+    },
+    "theme": {
+        "name": "Summer Green",
+        "window": {
+            "applicationTheme": "light",
+            "frame": "#B7E4C7",
+            "unfocusedFrame": "#D8F3DC"
+        },
+        "tabRow": {
+            "background": "#C8EFD4",
+            "unfocusedBackground": "#E3F6E9"
+        },
+        "tab": {
+            "background": "#FFFFFF",
+            "unfocusedBackground": "#D8F3DC"
+        }
+    }
+}

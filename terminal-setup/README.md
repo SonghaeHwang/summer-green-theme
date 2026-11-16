@@ -19,8 +19,9 @@ PowerShell 7이 이미 있다면 `pwsh -ExecutionPolicy Bypass -File .\setup.ps1
 | 항목 | 위치 |
 |---|---|
 | oh-my-posh + MesloLGM Nerd Font | winget / `oh-my-posh font install` |
-| 테마 `p10k.omp.json`, `rainbow.omp.json` | `~\.config\ohmyposh\` |
-| oh-my-posh init 줄 | PowerShell 7 프로필 (`Documents\PowerShell\...profile.ps1`) |
+| 테마 `summer.omp.json`(여름 초록, 기본), `p10k.omp.json`, `rainbow.omp.json` | `~\.config\ohmyposh\` |
+| 테마 블록 `files\profile-theme.ps1` (oh-my-posh init, 자동 완성·`ls`·커서 색) | PowerShell 7 프로필 (`Documents\PowerShell\...profile.ps1`)의 `# >>> terminal-setup theme >>>` 표식 사이 |
+| 색 구성표·창 테마 `Summer Green` (`files\windows-terminal-summer.json`) | Windows Terminal `settings.json`의 `schemes`, `themes`, `theme`, PowerShell 7 프로필 |
 | 터미널 폰트 | Windows Terminal의 PowerShell 7 프로필, VS Code `terminal.integrated.fontFamily` |
 | 상태 표시줄 `statusline.js` | `~\.claude\`, `~\.claude\settings.json`의 `statusLine` |
 
@@ -32,6 +33,8 @@ PowerShell 7이 이미 있다면 `pwsh -ExecutionPolicy Bypass -File .\setup.ps1
 ## 이 PC에서 설정을 바꾼 뒤 갱신하기
 
 테마나 상태 표시줄을 수정했다면 `files\`에 다시 복사하고 GitHub에 올리세요.
+프로필의 색 설정이나 Windows Terminal 색 구성표를 바꿨다면 `files\profile-theme.ps1`, `files\windows-terminal-summer.json`도 직접 고쳐 주세요.
+프로필에 이미 `oh-my-posh init` 줄이 있는 PC에서는 프로필을 건드리지 않습니다. 여름 테마로 바꾸려면 그 줄을 지우고 다시 실행하세요.
 
 ```powershell
 Copy-Item "$HOME\.config\ohmyposh\*.omp.json", "$HOME\.claude\statusline.js" "$HOME\hs\claude\terminal-setup\files\" -Force

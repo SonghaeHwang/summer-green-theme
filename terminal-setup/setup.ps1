@@ -2,9 +2,9 @@
 # ============================================================
 #  터미널 + Claude Code 커스텀 설정 한 번에 적용
 #   1. oh-my-posh 설치 + Meslo Nerd Font 설치
-#   2. 테마(p10k.omp.json, rainbow.omp.json) → ~\.config\ohmyposh
-#   3. PowerShell 7 프로필에 oh-my-posh init 줄 추가
-#   4. Windows Terminal의 PowerShell 7 프로필 폰트 지정
+#   2. 테마(summer / p10k / rainbow .omp.json) → ~\.config\ohmyposh
+#   3. PowerShell 7 프로필에 테마 블록(files\profile-theme.ps1) 추가
+#   4. Windows Terminal의 PowerShell 7 프로필 폰트 + Summer Green 색 구성표/테마 지정
 #   5. VS Code 터미널 폰트 지정
 #   6. Claude Code 상태 표시줄(statusline.js) 설치 + settings.json 등록
 #
@@ -57,7 +57,7 @@ else { & $posh font install meslo; Ok '설치 완료' }
 Step '테마 파일 복사'
 $themeDir = Join-Path $HOME '.config\ohmyposh'
 New-Item -ItemType Directory -Force $themeDir | Out-Null
-Copy-Item "$Src\p10k.omp.json", "$Src\rainbow.omp.json" $themeDir -Force
+Copy-Item "$Src\*.omp.json" $themeDir -Force
 Ok $themeDir
 
 # ── 3. PowerShell 7 프로필 ───────────────────────────────────
@@ -65,20 +65,30 @@ Step 'PowerShell 7 프로필'
 $prof = $PROFILE.CurrentUserCurrentHost
 New-Item -ItemType Directory -Force (Split-Path $prof) | Out-Null
 if (-not (Test-Path $prof)) { New-Item -ItemType File $prof | Out-Null }
-if ((Get-Content $prof -Raw) -match 'oh-my-posh init') { Skip "이미 적용됨 ($prof)" }
+#   테마 블록은 표식 주석 사이에 넣는다. 다시 실행하면 그 사이만 최신 내용으로 바꾼다.
+$begin = '# >>> terminal-setup theme >>>'
+$end   = '# <<< terminal-setup theme <<<'
+$block = "$begin`r`n" + (Get-Content "$Src\profile-theme.ps1" -Raw -Encoding utf8).TrimEnd() + "`r`n$end"
+$cur   = [string](Get-Content $prof -Raw -Encoding utf8)
+$marked = [regex]::Escape($begin) + '[\s\S]*?' + [regex]::Escape($end)
+if ($cur -match $marked) {
+    $new = [regex]::Replace($cur, $marked, { $block })
+    if ($new -eq $cur) { Skip "이미 적용됨 ($prof)" }
+    else { Backup $prof; Set-Content $prof $new -Encoding utf8 -NoNewline; Ok "테마 블록을 갱신함 ($prof)" }
+}
+elseif ($cur -match 'oh-my-posh init') {
+    Skip "프로필에 oh-my-posh init 줄이 이미 있어 그대로 둠 ($prof)"
+    Skip '여름 테마로 바꾸려면 기존 oh-my-posh 관련 줄을 지우고 이 스크립트를 다시 실행하세요.'
+}
 else {
     Backup $prof
-    Add-Content $prof -Encoding utf8 @'
-
-# oh-my-posh 프롬프트 (Powerlevel10k 스타일, 2줄) - PowerShell 7 전용
-#   이전 테마로 되돌리려면 p10k.omp.json -> rainbow.omp.json
-oh-my-posh init pwsh --config "$HOME\.config\ohmyposh\p10k.omp.json" | Invoke-Expression
-'@
+    Add-Content $prof -Encoding utf8 "`r`n$block"
     Ok "추가함 ($prof)"
 }
 
-# ── 4. Windows Terminal 폰트 (PowerShell 7 프로필만) ─────────
-Step 'Windows Terminal 폰트'
+# ── 4. Windows Terminal 폰트 + 색 구성표 (PowerShell 7 프로필만) ─
+Step 'Windows Terminal 폰트 / Summer Green 테마'
+$summer = Read-Json "$Src\windows-terminal-summer.json"
 $wtFiles = Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal*\LocalState\settings.json" -ErrorAction SilentlyContinue
 if (-not $wtFiles) { Warn 'Windows Terminal 설정 파일이 없습니다. Windows Terminal을 한 번 실행한 뒤 이 스크립트를 다시 실행하세요.' }
 foreach ($f in $wtFiles) {
@@ -86,9 +96,19 @@ foreach ($f in $wtFiles) {
         $wt = Read-Json $f.FullName
         $targets = @($wt.profiles.list | Where-Object { $_.source -eq 'Windows.Terminal.PowershellCore' -or $_.commandline -match 'pwsh' })
         $changed = $false
+        # 색 구성표 / 창 테마: 같은 이름이 있으면 바꾸고, 없으면 추가
+        foreach ($pair in @(@('schemes', $summer.scheme), @('themes', $summer.theme))) {
+            $key, $item = $pair
+            $have = @($wt[$key] | Where-Object { $_ -and $_.name -eq $item.name })
+            if ($have.Count -ne 1 -or ($have[0] | ConvertTo-Json -Depth 10) -ne ($item | ConvertTo-Json -Depth 10)) {
+                $wt[$key] = @(@($wt[$key] | Where-Object { $_ -and $_.name -ne $item.name }) + $item); $changed = $true
+            }
+        }
+        if ($wt.theme -ne $summer.theme.name) { $wt.theme = $summer.theme.name; $changed = $true }
         if (-not $targets) {
             # PowerShell 7을 막 설치해 Windows Terminal이 아직 프로필을 만들지 않은 경우: 자동 생성 프로필 항목을 미리 추가
             $p = [ordered]@{ guid = '{574e775e-4f2a-5b96-ac1e-a2962a402336}'; source = 'Windows.Terminal.PowershellCore'; name = 'PowerShell'; hidden = $false; font = @{ face = $Font } }
+            foreach ($k in $summer.profile.Keys) { $p[$k] = $summer.profile[$k] }
             $wt.profiles.list = @($wt.profiles.list) + $p
             $wt.defaultProfile = $p.guid
             Save-Json $f.FullName $wt; Ok "PowerShell 7 프로필을 추가하고 기본 프로필로 지정함 ($($f.FullName))"; continue
@@ -97,6 +117,9 @@ foreach ($f in $wtFiles) {
             if ($p.font.face -ne $Font) {
                 if (-not $p.font) { $p.font = @{} }
                 $p.font.face = $Font; $changed = $true
+            }
+            foreach ($k in $summer.profile.Keys) {
+                if ($p[$k] -ne $summer.profile[$k]) { $p[$k] = $summer.profile[$k]; $changed = $true }
             }
         }
         if ($changed) { Save-Json $f.FullName $wt; Ok "적용함 ($($f.FullName))" } else { Skip '이미 적용됨' }
