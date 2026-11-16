@@ -1,9 +1,6 @@
-// Claude Code status line (5줄)
-//  1: 모델 | 사용자 | 세션 이름
-//  2: 비용 | 경과 시간 | 컨텍스트(CW) | 캐시 적중률
-//  3: 5시간 / 7일 사용량 (+ 기타 한도)
-//  4: 현재 경로
-//  5: git 브랜치 | 상태
+// Claude Code status line (2줄)
+//  1: 모델 | 사용자 | 비용 | 컨텍스트(CW) | 캐시 적중률
+//  2: 5시간 / 7일 사용량 (+ 기타 한도) | 현재 경로 | git 브랜치 | 상태
 const os = require('os');
 const { execFileSync } = require('child_process');
 
@@ -56,7 +53,6 @@ process.stdin.on('end', () => {
         { encoding: 'utf8', timeout: 1000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     } catch {}
     p.push(`👤 ${C.cyan}${user || os.userInfo().username}${C.r}`);
-    if (d.session_name) p.push(`📝 ${C.pink}${trunc(d.session_name, 28)}${C.r}`);
     lines.push(p.join(SEP));
   }
 
@@ -65,7 +61,6 @@ process.stdin.on('end', () => {
     const c = d.cost ?? {};
     const p = [
       `💰 ${C.green}$${(c.total_cost_usd ?? 0).toFixed(2)}${C.r}`,
-      `⏱ ${C.cyan}${dur(c.total_duration_ms)}${C.r}`,
     ];
     const cw = d.context_window;
     if (cw?.used_percentage != null) {
@@ -88,7 +83,7 @@ process.stdin.on('end', () => {
     const limit = (label, r) => {
       if (!r || r.used_percentage == null) return `${C.dim}${label} --${C.r}`;
       const pc = Math.round(r.used_percentage);
-      return `${label} ${pctColor(pc)}${bar(pc)}${C.r} ${pctColor(pc)}${pc}%${C.r} ${C.gray}↻${until(r.resets_at)}${C.r}`;
+      return `${label} ${pctColor(pc)}${bar(pc)} ${pctColor(pc)}${pc}%${C.r} ${C.gray}↻${until(r.resets_at)}${C.r}`;
     };
     p.push(limit('5H', rl.five_hour), limit('7D', rl.seven_day));
     // 모델별 주간 한도 등 추가 항목이 오면 짧게 표시 (예: seven_day_opus → OPUS 11%)
@@ -104,9 +99,7 @@ process.stdin.on('end', () => {
   // ── 4줄: 경로
   const cwd = d.workspace?.current_dir ?? d.cwd ?? process.cwd();
   {
-    const home = os.homedir();
-    let shown = cwd.toLowerCase().startsWith(home.toLowerCase()) ? '~' + cwd.slice(home.length) : cwd;
-    shown = shown.replace(/\\/g, '/');
+    const shown = cwd.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || cwd;
     lines.push([
       `📂 ${C.b}${C.deep}${shown}${C.r}`,
     ].join(SEP));
@@ -134,5 +127,5 @@ process.stdin.on('end', () => {
     lines.push(`🌿 ${C.b}${C.git}${branch}${C.r}` + SEP + (st.length ? st.join('') : `${C.green}✔${C.r}`));
   } catch {}
 
-  process.stdout.write(lines.join('\n'));
+  process.stdout.write([lines.slice(0, 2).join(SEP), lines.slice(2).join(SEP)].join('\n'));
 });
