@@ -26,6 +26,7 @@ PowerShell 7이 이미 있다면 `pwsh -ExecutionPolicy Bypass -File .\setup.ps1
 | 상태 표시줄 `statusline.js` (여름 초록 색) | `~\.claude\`, `~\.claude\settings.json`의 `statusLine` |
 | Claude Code 테마 `claude-theme-summer-green.json` | `~\.claude\themes\summer-green.json`, `~\.claude\settings.json`의 `theme` = `custom:summer-green` |
 | Notepad++ 테마 `notepadpp-summer-green.xml` (흰 배경, MesloLGM Nerd Font, 터미널 팔레트) | `%APPDATA%\Notepad++\themes\Summer Green.xml`, `config.xml`의 테마 지정 + 다크 모드 끔 |
+| Slack 사이드바 테마 `slack-theme-summer-green.txt` (**자동 적용 안 됨**) | Slack 환경설정 → 모양 → 사용자 지정 테마에 붙여넣기 (8개만 받으면 앞의 8개). 또는 DM에 붙여넣고 "사이드바 테마 전환" 클릭 |
 | Windows 강조색 연초록 `#B7E4C7` + 제목 표시줄에 강조색 표시 | 레지스트리 `HKCU\...\DWM`, `HKCU\...\Explorer\Accent` (모든 창의 제목 표시줄에 적용) |
 
 - 여러 번 실행해도 안전합니다. 이미 적용된 항목은 건너뜁니다.
