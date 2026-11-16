@@ -28,6 +28,7 @@ PowerShell 7이 이미 있다면 `pwsh -ExecutionPolicy Bypass -File .\setup.ps1
 | Notepad++ 테마 `notepadpp-summer-green.xml` (흰 배경, MesloLGM Nerd Font, 터미널 팔레트) | `%APPDATA%\Notepad++\themes\Summer Green.xml`, `config.xml`의 테마 지정 + 다크 모드 끔 |
 | Slack 사이드바 테마 `slack-theme-summer-green.txt` (**자동 적용 안 됨**) | Slack 환경설정 → 모양 → 사용자 지정 테마에 붙여넣기 (8개만 받으면 앞의 8개). 또는 DM에 붙여넣고 "사이드바 테마 전환" 클릭 |
 | Windows 강조색 연초록 `#B7E4C7` + 제목 표시줄에 강조색 표시 | 레지스트리 `HKCU\...\DWM`, `HKCU\...\Explorer\Accent` (모든 창의 제목 표시줄에 적용) |
+| Chrome 테마 `chrome-theme-summer-green\manifest.json` (초록 창·탭, 주황 아이콘, 연한 하늘색 주소창) (**로드는 직접**) | `~\.config\chrome-theme\summer-green` → `chrome://extensions` → 개발자 모드 → **압축해제된 확장 프로그램을 로드합니다** |
 
 - 여러 번 실행해도 안전합니다. 이미 적용된 항목은 건너뜁니다.
 - 수정하는 설정 파일은 같은 위치에 `.bak`으로 백업합니다.
@@ -35,6 +36,7 @@ PowerShell 7이 이미 있다면 `pwsh -ExecutionPolicy Bypass -File .\setup.ps1
 - Claude 설정에서는 `statusLine`과 `theme`만 바꿉니다. 훅(herdr 등) 같은 다른 설정은 옮기지 않습니다.
 - Notepad++가 실행 중이면 테마 파일만 복사하고 `config.xml`은 건드리지 않습니다. (실행 중에 고치면 종료할 때 덮어씁니다) Notepad++를 닫고 다시 실행하세요.
 - Windows 강조색을 바꾸기 전 값은 `%LOCALAPPDATA%\terminal-setup\accent-backup\*.reg`에 남습니다. 두 파일을 더블클릭하면 되돌아갑니다. 제목 표시줄 색이 바로 안 바뀌면 로그아웃 후 다시 로그인하세요.
+- Chrome 테마는 폴더 복사까지만 자동입니다. Chrome 동기화는 웹 스토어 테마만 옮겨 주므로 PC마다 한 번 직접 로드해야 합니다. 되돌리려면 Chrome 설정 → 모양 → **기본값으로 재설정**.
 
 ## 이 PC에서 설정을 바꾼 뒤 갱신하기
 
@@ -46,6 +48,7 @@ PowerShell 7이 이미 있다면 `pwsh -ExecutionPolicy Bypass -File .\setup.ps1
 Copy-Item "$HOME\.config\ohmyposh\*.omp.json", "$HOME\.claude\statusline.js" "$HOME\hs\claude\terminal-setup\files\" -Force
 Copy-Item "$HOME\.claude\themes\summer-green.json" "$HOME\hs\claude\terminal-setup\files\claude-theme-summer-green.json" -Force
 Copy-Item "$env:APPDATA\Notepad++\themes\Summer Green.xml" "$HOME\hs\claude\terminal-setup\files\notepadpp-summer-green.xml" -Force
+Copy-Item "$HOME\.config\chrome-theme\summer-green\manifest.json" "$HOME\hs\claude\terminal-setup\files\chrome-theme-summer-green\" -Force
 git -C "$HOME\hs\claude" commit -am "터미널 설정 갱신"
 git -C "$HOME\hs\claude" push
 ```

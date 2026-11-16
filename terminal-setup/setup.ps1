@@ -10,6 +10,7 @@
 #   7. Claude Code 테마(Summer Green) → ~\.claude\themes + settings.json 의 theme 지정
 #   8. Notepad++ 테마(Summer Green) → %APPDATA%\Notepad++\themes + config.xml (다크 모드 끔)
 #   9. Windows 강조색 연초록 + 제목 표시줄에 강조색 표시 (모든 창에 적용됨)
+#  10. Chrome 테마(Summer Green) → ~\.config\chrome-theme\summer-green (Chrome 에서 로드는 직접)
 #
 #  실행 (PowerShell 7에서):
 #    pwsh -ExecutionPolicy Bypass -File .\setup.ps1
@@ -250,5 +251,14 @@ else {
     Ok "적용함 (이전 값 백업: $bk)"
     Skip '제목 표시줄 색이 바로 안 바뀌면 로그아웃 후 다시 로그인하세요.'
 }
+
+# ── 10. Chrome 테마 (Summer Green) ──────────────────────────
+Step 'Chrome 테마 (Summer Green)'
+#   Chrome 137+ 는 명령줄(--load-extension)로 확장 프로그램을 불러올 수 없어서 폴더만 복사한다.
+$chromeTheme = Join-Path $HOME '.config\chrome-theme\summer-green'
+New-Item -ItemType Directory -Force $chromeTheme | Out-Null
+Copy-Item "$Src\chrome-theme-summer-green\*" $chromeTheme -Force
+Ok "복사함 ($chromeTheme)"
+Warn "Chrome 에서 직접 로드: chrome://extensions → 오른쪽 위 '개발자 모드' 켜기 → '압축해제된 확장 프로그램을 로드합니다' → 위 폴더 선택 (이미 로드했다면 ↻ 새로고침)"
 
 Write-Host "`n완료! 새 PowerShell 탭 / VS Code를 다시 열고, Claude Code를 다시 시작하면 반영됩니다." -ForegroundColor Green
