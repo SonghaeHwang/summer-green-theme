@@ -1,0 +1,27 @@
+{
+  "name": "summer-green-theme",
+  "displayName": "Summer Green",
+  "description": "PowerShell 7 Summer Green(oh-my-posh summer.omp.json) 에 맞춘 여름 초록 라이트 테마. 포인트: 주황, 연한 하늘색",
+  "version": "1.1.0",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.70.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SonghaeHwang/claude"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "label": "Summer Green",
+        "uiTheme": "vs",
+        "path": "./themes/summer-green-color-theme.json"
+      }
+    ]
+  }
+}

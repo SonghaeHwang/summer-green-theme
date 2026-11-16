@@ -29,6 +29,7 @@ PowerShell 7이 이미 있다면 `pwsh -ExecutionPolicy Bypass -File .\setup.ps1
 | Slack 사이드바 테마 `slack-theme-summer-green.txt` (**자동 적용 안 됨**) | Slack 환경설정 → 모양 → 사용자 지정 테마에 붙여넣기 (8개만 받으면 앞의 8개). 또는 DM에 붙여넣고 "사이드바 테마 전환" 클릭 |
 | Windows 강조색 연초록 `#B7E4C7` + 제목 표시줄에 강조색 표시 | 레지스트리 `HKCU\...\DWM`, `HKCU\...\Explorer\Accent` (모든 창의 제목 표시줄에 적용) |
 | Chrome 테마 `chrome-theme-summer-green\manifest.json` (초록 창·탭, 주황 아이콘, 연한 하늘색 주소창) (**로드는 직접**) | `~\.config\chrome-theme\summer-green` → `chrome://extensions` → 개발자 모드 → **압축해제된 확장 프로그램을 로드합니다** |
+| VS Code 테마 `vscode-summer-green-theme\` (흰 배경 라이트 테마, 포인트 주황·연한 하늘색) | `.vsix`로 묶어 `code --install-extension`으로 설치, VS Code `settings.json`의 `workbench.colorTheme` = `Summer Green` |
 
 - 여러 번 실행해도 안전합니다. 이미 적용된 항목은 건너뜁니다.
 - 수정하는 설정 파일은 같은 위치에 `.bak`으로 백업합니다.
@@ -49,6 +50,9 @@ Copy-Item "$HOME\.config\ohmyposh\*.omp.json", "$HOME\.claude\statusline.js" "$H
 Copy-Item "$HOME\.claude\themes\summer-green.json" "$HOME\hs\claude\terminal-setup\files\claude-theme-summer-green.json" -Force
 Copy-Item "$env:APPDATA\Notepad++\themes\Summer Green.xml" "$HOME\hs\claude\terminal-setup\files\notepadpp-summer-green.xml" -Force
 Copy-Item "$HOME\.config\chrome-theme\summer-green\manifest.json" "$HOME\hs\claude\terminal-setup\files\chrome-theme-summer-green\" -Force
+# VS Code 테마: 설치된 최신 버전 폴더에서 색 파일만 복사 (색을 바꿨다면 package.json 의 version 도 올려야 다른 PC에서 다시 설치됨)
+$vsExt = Get-ChildItem "$HOME\.vscode\extensions\local.summer-green-theme-*" | Sort-Object { [version]($_.Name -replace '.*-') } | Select-Object -Last 1
+Copy-Item "$vsExt\themes\summer-green-color-theme.json" "$HOME\hs\claude\terminal-setup\files\vscode-summer-green-theme\themes\" -Force
 git -C "$HOME\hs\claude" commit -am "터미널 설정 갱신"
 git -C "$HOME\hs\claude" push
 ```

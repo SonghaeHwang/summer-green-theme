@@ -11,6 +11,7 @@
 #   8. Notepad++ 테마(Summer Green) → %APPDATA%\Notepad++\themes + config.xml (다크 모드 끔)
 #   9. Windows 강조색 연초록 + 제목 표시줄에 강조색 표시 (모든 창에 적용됨)
 #  10. Chrome 테마(Summer Green) → ~\.config\chrome-theme\summer-green (Chrome 에서 로드는 직접)
+#  11. VS Code 테마(Summer Green) 확장 프로그램 설치 + settings.json 의 colorTheme 지정
 #
 #  실행 (PowerShell 7에서):
 #    pwsh -ExecutionPolicy Bypass -File .\setup.ps1
@@ -260,5 +261,40 @@ New-Item -ItemType Directory -Force $chromeTheme | Out-Null
 Copy-Item "$Src\chrome-theme-summer-green\*" $chromeTheme -Force
 Ok "복사함 ($chromeTheme)"
 Warn "Chrome 에서 직접 로드: chrome://extensions → 오른쪽 위 '개발자 모드' 켜기 → '압축해제된 확장 프로그램을 로드합니다' → 위 폴더 선택 (이미 로드했다면 ↻ 새로고침)"
+
+# ── 11. VS Code 테마 (Summer Green) ─────────────────────────
+Step 'VS Code 테마 (Summer Green)'
+#   files\vscode-summer-green-theme 를 .vsix 로 묶어 code --install-extension 으로 설치하고 colorTheme 을 지정한다.
+$code = (Get-Command code -ErrorAction SilentlyContinue).Source
+if (-not $code) { $code = "$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin\code.cmd"; if (-not (Test-Path $code)) { $code = $null } }
+if (-not $code) { Skip 'VS Code(code 명령)가 없어 건너뜀' }
+else {
+    $extSrc = Join-Path $Src 'vscode-summer-green-theme'
+    $ver = (Get-Content "$extSrc\package.json" -Raw | ConvertFrom-Json).version
+    $installed = & $code --list-extensions --show-versions 2>$null
+    if ($installed -contains "local.summer-green-theme@$ver") { Skip "확장 프로그램 $ver 이미 설치됨" }
+    else {
+        Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+        $vsix = Join-Path $env:TEMP "summer-green-theme-$ver.vsix"
+        if (Test-Path $vsix) { Remove-Item $vsix -Force }
+        $zip = [IO.Compression.ZipFile]::Open($vsix, 'Create')
+        try {
+            $ct = '<?xml version="1.0" encoding="utf-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension=".json" ContentType="application/json"/><Default Extension=".vsixmanifest" ContentType="text/xml"/><Default Extension="" ContentType="text/plain"/></Types>'
+            $w = New-Object IO.StreamWriter($zip.CreateEntry('[Content_Types].xml').Open()); $w.Write($ct); $w.Close()
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$extSrc\extension.vsixmanifest", 'extension.vsixmanifest')
+            foreach ($f in Get-ChildItem $extSrc -Recurse -File | ? Name -ne 'extension.vsixmanifest') {
+                $rel = 'extension/' + $f.FullName.Substring($extSrc.Length + 1).Replace('\', '/')
+                [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $f.FullName, $rel)
+            }
+        } finally { $zip.Dispose() }
+        & $code --install-extension $vsix --force | Out-Null
+        if ($LASTEXITCODE -eq 0) { Ok "확장 프로그램 설치함 (local.summer-green-theme $ver)" } else { Warn "설치 실패 → VS Code 에서 '... → VSIX에서 설치' 로 $vsix 를 고르세요." }
+    }
+    try {
+        $j = if (Test-Path $vs) { Read-Json $vs } else { @{} }
+        if ($j['workbench.colorTheme'] -eq 'Summer Green') { Skip 'colorTheme 이미 적용됨' }
+        else { $j['workbench.colorTheme'] = 'Summer Green'; Save-Json $vs $j; Ok 'colorTheme = Summer Green' }
+    } catch { Warn "자동 수정 실패: $($_.Exception.Message) → Ctrl+K Ctrl+T 에서 Summer Green 을 고르세요." }
+}
 
 Write-Host "`n완료! 새 PowerShell 탭 / VS Code를 다시 열고, Claude Code를 다시 시작하면 반영됩니다." -ForegroundColor Green
