@@ -1,8 +1,8 @@
 // Claude Code status line (5줄)
-//  1: 모델 | effort | thinking | 버전 | 사용자 | 세션 이름
-//  2: 비용 | 추가/삭제 줄 | 경과 시간 | 컨텍스트(CW) | 캐시 적중률
+//  1: 모델 | 사용자 | 세션 이름
+//  2: 비용 | 경과 시간 | 컨텍스트(CW) | 캐시 적중률
 //  3: 5시간 / 7일 사용량 (+ 기타 한도)
-//  4: 호스트 | 프로젝트 | 현재 경로
+//  4: 현재 경로
 //  5: git 브랜치 | 상태
 const os = require('os');
 const { execFileSync } = require('child_process');
@@ -14,17 +14,21 @@ process.stdin.on('end', () => {
   try { d = JSON.parse(raw); } catch {}
 
   const E = (n) => `\x1b[${n}m`;
+  const T = (hex) => E('38;2;' + [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(';'));
   const C = {
     r: E(0), b: E(1), dim: E(2),
-    red: E(31), green: E(32), yellow: E(33), blue: E(34), magenta: E(35), cyan: E(36),
-    pink: E('38;5;205'), orange: E('38;5;208'), gray: E('38;5;244'),
+    // 여름(초록) 에디션 - 하얀 배경용. 초록 계열로 통일하고 경고(앰버·주황·빨강)만 포인트 색으로 둔다.
+    //   이전 다색 버전은 statusline.js.before-summer
+    red: T('#DC2626'), green: T('#16A34A'), yellow: T('#D97706'), blue: T('#0C9B45'), magenta: T('#0E8A80'), cyan: T('#0E8A80'),
+    pink: T('#2BA85F'), orange: T('#EA580C'), gray: T('#6B8F7B'),
+    deep: T('#0C9B45'), leaf: T('#B7E4C7'), git: T('#FB923C'),
   };
   const SEP = ` ${C.gray}|${C.r} `;
   const pctColor = (p) => (p >= 80 ? C.red : p >= 50 ? C.yellow : C.green);
 
   const bar = (p, w = 10) => {
     const n = Math.max(0, Math.min(w, Math.round((p / 100) * w)));
-    return '█'.repeat(n) + `${C.dim}${'░'.repeat(w - n)}${C.r}`;
+    return '█'.repeat(n) + `${C.leaf}${'░'.repeat(w - n)}${C.r}`;
   };
   const dur = (ms) => {
     if (!(ms > 0)) return '0m';
@@ -41,13 +45,10 @@ process.stdin.on('end', () => {
 
   const lines = [];
 
-  // ── 1줄: 모델 / effort / thinking / 버전 / 사용자 / 세션 이름
+  // ── 1줄: 모델 / 사용자 / 세션 이름
   {
-    const p = [`🤖 ${C.b}${d.model?.display_name ?? 'Claude'}${C.r}`];
-    if (d.effort?.level) p.push(`🧠 ${C.magenta}${d.effort.level}${C.r}`);
-    if (d.thinking?.enabled) p.push('💭');
+    const p = [`🤖 ${C.b}${C.deep}${d.model?.display_name ?? 'Claude'}${C.r}`];
     if (d.fast_mode) p.push(`${C.yellow}⚡fast${C.r}`);
-    if (d.version) p.push(`v${d.version}`);
     // git 사용자명 (현재 폴더의 저장소 설정 → 전역 설정 순), 없으면 Windows 계정명
     let user = '';
     try {
@@ -59,18 +60,17 @@ process.stdin.on('end', () => {
     lines.push(p.join(SEP));
   }
 
-  // ── 2줄: 비용 / 변경 줄 / 시간 / 컨텍스트 / 캐시
+  // ── 2줄: 비용 / 시간 / 컨텍스트 / 캐시
   {
     const c = d.cost ?? {};
     const p = [
-      `💰 ${C.yellow}$${(c.total_cost_usd ?? 0).toFixed(2)}${C.r}`,
-      `✎${C.green}+${c.total_lines_added ?? 0}${C.r}/${C.red}-${c.total_lines_removed ?? 0}${C.r}`,
+      `💰 ${C.green}$${(c.total_cost_usd ?? 0).toFixed(2)}${C.r}`,
       `⏱ ${C.cyan}${dur(c.total_duration_ms)}${C.r}`,
     ];
     const cw = d.context_window;
     if (cw?.used_percentage != null) {
       const pc = Math.round(cw.used_percentage);
-      p.push(`CW ${pctColor(pc)}${bar(pc)}${C.r} ${pctColor(pc)}${pc}%${C.r} ${C.gray}${tok(cw.total_input_tokens)}/${tok(cw.context_window_size)}${C.r}`);
+      p.push(`CW ${pctColor(pc)}${pc}%${C.r}`);
     }
     if (d.prompt_cache?.hit_ratio != null) {
       const h = Math.round(d.prompt_cache.hit_ratio * 100);
@@ -101,17 +101,14 @@ process.stdin.on('end', () => {
     lines.push(p.join(SEP));
   }
 
-  // ── 4줄: 호스트 / 프로젝트 / 경로
+  // ── 4줄: 경로
   const cwd = d.workspace?.current_dir ?? d.cwd ?? process.cwd();
   {
-    const proj = d.workspace?.project_dir ?? cwd;
     const home = os.homedir();
     let shown = cwd.toLowerCase().startsWith(home.toLowerCase()) ? '~' + cwd.slice(home.length) : cwd;
     shown = shown.replace(/\\/g, '/');
     lines.push([
-      `💻 ${os.hostname()}`,
-      `📁 ${C.b}${C.blue}${proj.split(/[\\/]/).filter(Boolean).pop()}${C.r}`,
-      `📂 ${C.gray}${shown}${C.r}`,
+      `📂 ${C.b}${C.deep}${shown}${C.r}`,
     ].join(SEP));
   }
 
@@ -134,7 +131,7 @@ process.stdin.on('end', () => {
     if (staged) st.push(`${C.green}+${staged}${C.r}`);
     if (modified) st.push(`${C.orange}!${modified}${C.r}`);
     if (untracked) st.push(`${C.gray}?${untracked}${C.r}`);
-    lines.push(`🌿 ${C.b}${C.green}${branch}${C.r}` + SEP + (st.length ? st.join('') : `${C.green}✔${C.r}`));
+    lines.push(`🌿 ${C.b}${C.git}${branch}${C.r}` + SEP + (st.length ? st.join('') : `${C.green}✔${C.r}`));
   } catch {}
 
   process.stdout.write(lines.join('\n'));

@@ -7,6 +7,7 @@
 #   4. Windows Terminal의 PowerShell 7 프로필 폰트 + Summer Green 색 구성표/테마 지정
 #   5. VS Code 터미널 폰트 지정
 #   6. Claude Code 상태 표시줄(statusline.js) 설치 + settings.json 등록
+#   7. Claude Code 테마(Summer Green) → ~\.claude\themes + settings.json 의 theme 지정
 #
 #  실행 (PowerShell 7에서):
 #    pwsh -ExecutionPolicy Bypass -File .\setup.ps1
@@ -161,5 +162,17 @@ try {
         Save-Json $cs $j; Ok "settings.json에 등록함 ($cs)"
     }
 } catch { Warn "자동 수정 실패: $($_.Exception.Message)" }
+
+# ── 7. Claude Code 테마 (Summer Green) ──────────────────────
+Step 'Claude Code 테마 (Summer Green)'
+$themesDir = Join-Path $claudeDir 'themes'
+New-Item -ItemType Directory -Force $themesDir | Out-Null
+Copy-Item "$Src\claude-theme-summer-green.json" (Join-Path $themesDir 'summer-green.json') -Force
+Ok "복사함 ($themesDir\summer-green.json)"
+try {
+    $j = if (Test-Path $cs) { Read-Json $cs } else { @{} }
+    if ($j['theme'] -eq 'custom:summer-green') { Skip 'settings.json 이미 적용됨' }
+    else { $j['theme'] = 'custom:summer-green'; Save-Json $cs $j; Ok "settings.json에 테마 지정함 ($cs)" }
+} catch { Warn "자동 수정 실패: $($_.Exception.Message) → Claude Code에서 /theme 로 Summer Green 을 고르세요." }
 
 Write-Host "`n완료! 새 PowerShell 탭 / VS Code를 다시 열고, Claude Code를 다시 시작하면 반영됩니다." -ForegroundColor Green

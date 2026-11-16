@@ -1,0 +1,10 @@
+{
+  "name": "Summer Green",
+  "base": "light",
+  "overrides": {
+    "suggestion": "#8FD9AB",
+    "claude": "#4CB877",
+    "clawd_body": "#B39DDB",
+    "claudeShimmer": "#8FD9AB"
+  }
+}

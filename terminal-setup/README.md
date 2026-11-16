@@ -23,12 +23,13 @@ PowerShell 7이 이미 있다면 `pwsh -ExecutionPolicy Bypass -File .\setup.ps1
 | 테마 블록 `files\profile-theme.ps1` (oh-my-posh init, 자동 완성·`ls`·커서 색) | PowerShell 7 프로필 (`Documents\PowerShell\...profile.ps1`)의 `# >>> terminal-setup theme >>>` 표식 사이 |
 | 색 구성표·창 테마 `Summer Green` (`files\windows-terminal-summer.json`) | Windows Terminal `settings.json`의 `schemes`, `themes`, `theme`, PowerShell 7 프로필 |
 | 터미널 폰트 | Windows Terminal의 PowerShell 7 프로필, VS Code `terminal.integrated.fontFamily` |
-| 상태 표시줄 `statusline.js` | `~\.claude\`, `~\.claude\settings.json`의 `statusLine` |
+| 상태 표시줄 `statusline.js` (여름 초록 색) | `~\.claude\`, `~\.claude\settings.json`의 `statusLine` |
+| Claude Code 테마 `claude-theme-summer-green.json` | `~\.claude\themes\summer-green.json`, `~\.claude\settings.json`의 `theme` = `custom:summer-green` |
 
 - 여러 번 실행해도 안전합니다. 이미 적용된 항목은 건너뜁니다.
 - 수정하는 설정 파일은 같은 위치에 `.bak`으로 백업합니다.
 - Node.js가 없으면 상태 표시줄 실행을 위해 설치합니다.
-- Claude 설정에서는 `statusLine`만 바꿉니다. 훅(herdr 등) 같은 다른 설정은 옮기지 않습니다.
+- Claude 설정에서는 `statusLine`과 `theme`만 바꿉니다. 훅(herdr 등) 같은 다른 설정은 옮기지 않습니다.
 
 ## 이 PC에서 설정을 바꾼 뒤 갱신하기
 
@@ -38,6 +39,7 @@ PowerShell 7이 이미 있다면 `pwsh -ExecutionPolicy Bypass -File .\setup.ps1
 
 ```powershell
 Copy-Item "$HOME\.config\ohmyposh\*.omp.json", "$HOME\.claude\statusline.js" "$HOME\hs\claude\terminal-setup\files\" -Force
+Copy-Item "$HOME\.claude\themes\summer-green.json" "$HOME\hs\claude\terminal-setup\files\claude-theme-summer-green.json" -Force
 git -C "$HOME\hs\claude" commit -am "터미널 설정 갱신"
 git -C "$HOME\hs\claude" push
 ```
