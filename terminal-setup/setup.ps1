@@ -8,6 +8,8 @@
 #   5. VS Code 터미널 폰트 지정
 #   6. Claude Code 상태 표시줄(statusline.js) 설치 + settings.json 등록
 #   7. Claude Code 테마(Summer Green) → ~\.claude\themes + settings.json 의 theme 지정
+#   8. Notepad++ 테마(Summer Green) → %APPDATA%\Notepad++\themes + config.xml (다크 모드 끔)
+#   9. Windows 강조색 연초록 + 제목 표시줄에 강조색 표시 (모든 창에 적용됨)
 #
 #  실행 (PowerShell 7에서):
 #    pwsh -ExecutionPolicy Bypass -File .\setup.ps1
@@ -174,5 +176,79 @@ try {
     if ($j['theme'] -eq 'custom:summer-green') { Skip 'settings.json 이미 적용됨' }
     else { $j['theme'] = 'custom:summer-green'; Save-Json $cs $j; Ok "settings.json에 테마 지정함 ($cs)" }
 } catch { Warn "자동 수정 실패: $($_.Exception.Message) → Claude Code에서 /theme 로 Summer Green 을 고르세요." }
+
+# ── 8. Notepad++ 테마 (Summer Green) ────────────────────────
+Step 'Notepad++ 테마 (Summer Green)'
+$nppDir = Join-Path $env:APPDATA 'Notepad++'
+$nppCfg = Join-Path $nppDir 'config.xml'
+if (-not (Test-Path $nppDir)) { Skip 'Notepad++ 설정 폴더가 없어 건너뜀 (설치 후 한 번 실행하고 다시 실행하세요)' }
+else {
+    $nppTheme = Join-Path $nppDir 'themes\Summer Green.xml'
+    New-Item -ItemType Directory -Force (Split-Path $nppTheme) | Out-Null
+    Copy-Item "$Src\notepadpp-summer-green.xml" $nppTheme -Force
+    Ok "복사함 ($nppTheme)"
+    if (Get-Process notepad++ -ErrorAction SilentlyContinue) {
+        # 실행 중에 config.xml 을 고치면 Notepad++ 가 종료하면서 덮어쓴다
+        Warn 'Notepad++ 가 실행 중이라 config.xml 은 건드리지 않음 → 닫고 다시 실행하거나, 설정 → 스타일 설정에서 Summer Green 을 고르세요.'
+    }
+    elseif (-not (Test-Path $nppCfg)) { Warn 'config.xml 이 없습니다. Notepad++ 를 한 번 실행한 뒤 다시 실행하세요.' }
+    else {
+        try {
+            $raw = [IO.File]::ReadAllText($nppCfg)
+            $new = $raw
+            $dm = [regex]::Match($new, '<GUIConfig name="DarkMode"[^>]*>')
+            if ($dm.Success) {
+                $v = $dm.Value -replace ' enable="yes"', ' enable="no"' -replace ' lightThemeName="[^"]*"', ' lightThemeName="Summer Green.xml"'
+                $new = $new.Replace($dm.Value, $v)
+            }
+            $line = '<GUIConfig name="stylerTheme" path="' + $nppTheme + '" />'
+            if ($new -match '<GUIConfig name="stylerTheme"[^>]*>') {
+                $new = [regex]::Replace($new, '<GUIConfig name="stylerTheme"[^>]*>', { $line })
+            } else {
+                $m = [regex]::Match($new, '(\r?\n)([ \t]*)</GUIConfigs>')
+                $new = $new.Insert($m.Index, $m.Groups[1].Value + $m.Groups[2].Value + '    ' + $line)
+            }
+            [xml]$new | Out-Null   # 깨진 XML 이면 여기서 예외
+            if ($new -eq $raw) { Skip 'config.xml 이미 적용됨' }
+            else { Backup $nppCfg; [IO.File]::WriteAllText($nppCfg, $new, (New-Object System.Text.UTF8Encoding($false))); Ok "config.xml 에 테마 지정, 다크 모드 끔 ($nppCfg)" }
+        } catch { Warn "자동 수정 실패: $($_.Exception.Message) → 설정 → 스타일 설정에서 Summer Green 을 고르세요." }
+    }
+}
+
+# ── 9. Windows 강조색 (제목 표시줄 연초록) ───────────────────
+Step 'Windows 강조색 연초록 (제목 표시줄)'
+#   Notepad++ 등 창 맨 위 제목 표시줄은 Windows 가 그리므로 강조색으로 바꾼다. 모든 창에 적용된다.
+#   바꾸기 전 값은 %LOCALAPPDATA%\terminal-setup\accent-backup 에 .reg 로 남긴다 (더블클릭하면 복원).
+$dwm = 'HKCU:\Software\Microsoft\Windows\DWM'
+$acc = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent'
+$cur = Get-ItemProperty $dwm -ErrorAction SilentlyContinue
+if ($cur -and ('{0:X8}' -f $cur.AccentColor) -eq 'FFC7E4B7' -and $cur.ColorPrevalence -eq 1) { Skip '이미 적용됨' }
+else {
+    $bk = Join-Path $env:LOCALAPPDATA 'terminal-setup\accent-backup'
+    if (-not (Test-Path $bk)) {
+        New-Item -ItemType Directory -Force $bk | Out-Null
+        reg export 'HKCU\Software\Microsoft\Windows\DWM' "$bk\dwm.reg" /y | Out-Null
+        reg export 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent' "$bk\accent.reg" /y 2>$null | Out-Null
+    }
+    #   팔레트: 밝은 3단계, 강조색 #B7E4C7, 어두운 3단계, 보조색
+    $pal = [byte[]]@()
+    foreach ($h in 'E8F7EC','D8F3DC','C8EFD4','B7E4C7','8FCFA5','2BA85F','1E8E4E','F7630C') {
+        $pal += [Convert]::ToByte($h.Substring(0,2),16), [Convert]::ToByte($h.Substring(2,2),16), [Convert]::ToByte($h.Substring(4,2),16), 0
+    }
+    if (-not (Test-Path $acc)) { New-Item $acc -Force | Out-Null }
+    New-ItemProperty $acc -Name AccentPalette   -Value $pal -PropertyType Binary -Force | Out-Null
+    New-ItemProperty $acc -Name AccentColorMenu -Value 0xFFC7E4B7 -PropertyType DWord -Force | Out-Null   # ABGR
+    New-ItemProperty $acc -Name StartColorMenu  -Value 0xFF5FA82B -PropertyType DWord -Force | Out-Null
+    New-ItemProperty $dwm -Name AccentColor           -Value 0xFFC7E4B7 -PropertyType DWord -Force | Out-Null
+    New-ItemProperty $dwm -Name ColorizationColor     -Value 0xC4B7E4C7 -PropertyType DWord -Force | Out-Null   # ARGB
+    New-ItemProperty $dwm -Name ColorizationAfterglow -Value 0xC4B7E4C7 -PropertyType DWord -Force | Out-Null
+    New-ItemProperty $dwm -Name ColorPrevalence       -Value 1 -PropertyType DWord -Force | Out-Null
+    New-ItemProperty 'HKCU:\Control Panel\Desktop' -Name AutoColorization -Value 0 -PropertyType DWord -Force | Out-Null   # 배경 화면 따라가기 끔
+    Add-Type -Namespace TS -Name U -MemberDefinition '[DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h,uint m,UIntPtr w,string l,uint f,uint t,out UIntPtr r);' -ErrorAction SilentlyContinue
+    $r = [UIntPtr]::Zero
+    foreach ($s in 'ImmersiveColorSet', 'WindowsThemeElement') { [void][TS.U]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, $s, 2, 3000, [ref]$r) }
+    Ok "적용함 (이전 값 백업: $bk)"
+    Skip '제목 표시줄 색이 바로 안 바뀌면 로그아웃 후 다시 로그인하세요.'
+}
 
 Write-Host "`n완료! 새 PowerShell 탭 / VS Code를 다시 열고, Claude Code를 다시 시작하면 반영됩니다." -ForegroundColor Green

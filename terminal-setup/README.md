@@ -25,11 +25,15 @@ PowerShell 7이 이미 있다면 `pwsh -ExecutionPolicy Bypass -File .\setup.ps1
 | 터미널 폰트 | Windows Terminal의 PowerShell 7 프로필, VS Code `terminal.integrated.fontFamily` |
 | 상태 표시줄 `statusline.js` (여름 초록 색) | `~\.claude\`, `~\.claude\settings.json`의 `statusLine` |
 | Claude Code 테마 `claude-theme-summer-green.json` | `~\.claude\themes\summer-green.json`, `~\.claude\settings.json`의 `theme` = `custom:summer-green` |
+| Notepad++ 테마 `notepadpp-summer-green.xml` (흰 배경, MesloLGM Nerd Font, 터미널 팔레트) | `%APPDATA%\Notepad++\themes\Summer Green.xml`, `config.xml`의 테마 지정 + 다크 모드 끔 |
+| Windows 강조색 연초록 `#B7E4C7` + 제목 표시줄에 강조색 표시 | 레지스트리 `HKCU\...\DWM`, `HKCU\...\Explorer\Accent` (모든 창의 제목 표시줄에 적용) |
 
 - 여러 번 실행해도 안전합니다. 이미 적용된 항목은 건너뜁니다.
 - 수정하는 설정 파일은 같은 위치에 `.bak`으로 백업합니다.
 - Node.js가 없으면 상태 표시줄 실행을 위해 설치합니다.
 - Claude 설정에서는 `statusLine`과 `theme`만 바꿉니다. 훅(herdr 등) 같은 다른 설정은 옮기지 않습니다.
+- Notepad++가 실행 중이면 테마 파일만 복사하고 `config.xml`은 건드리지 않습니다. (실행 중에 고치면 종료할 때 덮어씁니다) Notepad++를 닫고 다시 실행하세요.
+- Windows 강조색을 바꾸기 전 값은 `%LOCALAPPDATA%\terminal-setup\accent-backup\*.reg`에 남습니다. 두 파일을 더블클릭하면 되돌아갑니다. 제목 표시줄 색이 바로 안 바뀌면 로그아웃 후 다시 로그인하세요.
 
 ## 이 PC에서 설정을 바꾼 뒤 갱신하기
 
@@ -40,6 +44,7 @@ PowerShell 7이 이미 있다면 `pwsh -ExecutionPolicy Bypass -File .\setup.ps1
 ```powershell
 Copy-Item "$HOME\.config\ohmyposh\*.omp.json", "$HOME\.claude\statusline.js" "$HOME\hs\claude\terminal-setup\files\" -Force
 Copy-Item "$HOME\.claude\themes\summer-green.json" "$HOME\hs\claude\terminal-setup\files\claude-theme-summer-green.json" -Force
+Copy-Item "$env:APPDATA\Notepad++\themes\Summer Green.xml" "$HOME\hs\claude\terminal-setup\files\notepadpp-summer-green.xml" -Force
 git -C "$HOME\hs\claude" commit -am "터미널 설정 갱신"
 git -C "$HOME\hs\claude" push
 ```
