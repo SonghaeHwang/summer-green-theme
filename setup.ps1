@@ -3,7 +3,7 @@
 #  터미널 + Claude Code 커스텀 설정 한 번에 적용
 #   1. oh-my-posh 설치 + Meslo Nerd Font 설치
 #   2. 테마(summer / p10k / rainbow .omp.json) → ~\.config\ohmyposh
-#   3. PowerShell 7 프로필에 테마 블록(files\profile-theme.ps1) 추가
+#   3. PowerShell 7 프로필에 테마 블록(powershell\profile-theme.ps1) 추가
 #   4. Windows Terminal의 PowerShell 7 프로필 폰트 + Summer Green 색 구성표/테마 지정
 #   5. VS Code 터미널 폰트 지정
 #   6. Claude Code 상태 표시줄(statusline.js) 설치 + settings.json 등록
@@ -20,7 +20,7 @@
 # ============================================================
 
 $ErrorActionPreference = 'Stop'
-$Src  = Join-Path $PSScriptRoot 'files'
+$Src  = $PSScriptRoot
 $Font = 'MesloLGM Nerd Font'
 
 function Step($m) { Write-Host "`n▶ $m" -ForegroundColor Cyan }
@@ -62,7 +62,7 @@ else { & $posh font install meslo; Ok '설치 완료' }
 Step '테마 파일 복사'
 $themeDir = Join-Path $HOME '.config\ohmyposh'
 New-Item -ItemType Directory -Force $themeDir | Out-Null
-Copy-Item "$Src\*.omp.json" $themeDir -Force
+Copy-Item "$Src\powershell\*.omp.json" $themeDir -Force
 Ok $themeDir
 
 # ── 3. PowerShell 7 프로필 ───────────────────────────────────
@@ -73,7 +73,7 @@ if (-not (Test-Path $prof)) { New-Item -ItemType File $prof | Out-Null }
 #   테마 블록은 표식 주석 사이에 넣는다. 다시 실행하면 그 사이만 최신 내용으로 바꾼다.
 $begin = '# >>> terminal-setup theme >>>'
 $end   = '# <<< terminal-setup theme <<<'
-$block = "$begin`r`n" + (Get-Content "$Src\profile-theme.ps1" -Raw -Encoding utf8).TrimEnd() + "`r`n$end"
+$block = "$begin`r`n" + (Get-Content "$Src\powershell\profile-theme.ps1" -Raw -Encoding utf8).TrimEnd() + "`r`n$end"
 $cur   = [string](Get-Content $prof -Raw -Encoding utf8)
 $marked = [regex]::Escape($begin) + '[\s\S]*?' + [regex]::Escape($end)
 if ($cur -match $marked) {
@@ -93,7 +93,7 @@ else {
 
 # ── 4. Windows Terminal 폰트 + 색 구성표 (PowerShell 7 프로필만) ─
 Step 'Windows Terminal 폰트 / Summer Green 테마'
-$summer = Read-Json "$Src\windows-terminal-summer.json"
+$summer = Read-Json "$Src\windows-terminal\summer-green.json"
 $wtFiles = Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal*\LocalState\settings.json" -ErrorAction SilentlyContinue
 if (-not $wtFiles) { Warn 'Windows Terminal 설정 파일이 없습니다. Windows Terminal을 한 번 실행한 뒤 이 스크립트를 다시 실행하세요.' }
 foreach ($f in $wtFiles) {
@@ -153,7 +153,7 @@ $claudeDir = Join-Path $HOME '.claude'
 New-Item -ItemType Directory -Force $claudeDir | Out-Null
 $sl = Join-Path $claudeDir 'statusline.js'
 Backup $sl
-Copy-Item "$Src\statusline.js" $sl -Force
+Copy-Item "$Src\claude-code\statusline.js" $sl -Force
 Ok "복사함 ($sl)"
 
 $cs  = Join-Path $claudeDir 'settings.json'
@@ -171,7 +171,7 @@ try {
 Step 'Claude Code 테마 (Summer Green)'
 $themesDir = Join-Path $claudeDir 'themes'
 New-Item -ItemType Directory -Force $themesDir | Out-Null
-Copy-Item "$Src\claude-theme-summer-green.json" (Join-Path $themesDir 'summer-green.json') -Force
+Copy-Item "$Src\claude-code\theme-summer-green.json" (Join-Path $themesDir 'summer-green.json') -Force
 Ok "복사함 ($themesDir\summer-green.json)"
 try {
     $j = if (Test-Path $cs) { Read-Json $cs } else { @{} }
@@ -187,7 +187,7 @@ if (-not (Test-Path $nppDir)) { Skip 'Notepad++ 설정 폴더가 없어 건너�
 else {
     $nppTheme = Join-Path $nppDir 'themes\Summer Green.xml'
     New-Item -ItemType Directory -Force (Split-Path $nppTheme) | Out-Null
-    Copy-Item "$Src\notepadpp-summer-green.xml" $nppTheme -Force
+    Copy-Item "$Src\notepadpp\summer-green.xml" $nppTheme -Force
     Ok "복사함 ($nppTheme)"
     if (Get-Process notepad++ -ErrorAction SilentlyContinue) {
         # 실행 중에 config.xml 을 고치면 Notepad++ 가 종료하면서 덮어쓴다
@@ -258,18 +258,18 @@ Step 'Chrome 테마 (Summer Green)'
 #   Chrome 137+ 는 명령줄(--load-extension)로 확장 프로그램을 불러올 수 없어서 폴더만 복사한다.
 $chromeTheme = Join-Path $HOME '.config\chrome-theme\summer-green'
 New-Item -ItemType Directory -Force $chromeTheme | Out-Null
-Copy-Item "$Src\chrome-theme-summer-green\*" $chromeTheme -Force
+Copy-Item "$Src\chrome\summer-green\*" $chromeTheme -Force
 Ok "복사함 ($chromeTheme)"
 Warn "Chrome 에서 직접 로드: chrome://extensions → 오른쪽 위 '개발자 모드' 켜기 → '압축해제된 확장 프로그램을 로드합니다' → 위 폴더 선택 (이미 로드했다면 ↻ 새로고침)"
 
 # ── 11. VS Code 테마 (Summer Green) ─────────────────────────
 Step 'VS Code 테마 (Summer Green)'
-#   files\vscode-summer-green-theme 를 .vsix 로 묶어 code --install-extension 으로 설치하고 colorTheme 을 지정한다.
+#   vscode\summer-green-theme 를 .vsix 로 묶어 code --install-extension 으로 설치하고 colorTheme 을 지정한다.
 $code = (Get-Command code -ErrorAction SilentlyContinue).Source
 if (-not $code) { $code = "$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin\code.cmd"; if (-not (Test-Path $code)) { $code = $null } }
 if (-not $code) { Skip 'VS Code(code 명령)가 없어 건너뜀' }
 else {
-    $extSrc = Join-Path $Src 'vscode-summer-green-theme'
+    $extSrc = Join-Path $Src 'vscode\summer-green-theme'
     $ver = (Get-Content "$extSrc\package.json" -Raw | ConvertFrom-Json).version
     $installed = & $code --list-extensions --show-versions 2>$null
     if ($installed -contains "local.summer-green-theme@$ver") { Skip "확장 프로그램 $ver 이미 설치됨" }
